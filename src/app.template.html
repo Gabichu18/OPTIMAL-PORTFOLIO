@@ -197,7 +197,7 @@ button.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
   </div>
 </header>
 
-<section class="hero" id="hero" aria-label="Your portfolio summary"><div class="hk" style="grid-column:1/-1"><div class="lbl">Estimating the model on 30 years of data…</div></div></section>
+<p class="note heronote" id="heroNote"></p><section class="hero" id="hero" aria-label="Your portfolio summary"><div class="hk" style="grid-column:1/-1"><div class="lbl">Estimating the model on 30 years of data…</div></div></section>
 
 <section class="panel strat" id="strat" aria-label="Strategy: short selling and leverage">
   <div class="sthead">
@@ -297,7 +297,7 @@ button.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
   <!-- MONTE CARLO -->
   <div data-pane="mc" style="display:flex;flex-direction:column;gap:14px">
     <div class="controls">
-      <div class="field"><label for="mcStart">Starting capital €</label><input id="mcStart" type="number" value="10000" step="500" min="0"></div>
+      <div class="field"><label for="mcStart">Starting capital</label><input id="mcStart" type="number" value="10000" step="500" min="0"></div>
       <div class="field"><label for="mcMonthly">Monthly contribution €</label><input id="mcMonthly" type="number" value="200" step="50" min="0"></div>
       <div class="field"><label for="mcYears">Horizon (years)</label><input id="mcYears" type="number" value="10" min="1" max="40"></div>
       <div class="field"><label for="mcInfl">Inflation % / yr</label><input id="mcInfl" type="number" value="2.0" step="0.1" min="0" max="20"></div>
@@ -470,7 +470,7 @@ button.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
   <p class="note" id="ppSince" hidden></p>
   <div id="ppOne" hidden style="display:flex;flex-direction:column;gap:16px">
    <div class="ahead"><div><h2 class="ppname" id="ppName2"></h2><div class="chips" id="ppMeta"></div></div><div class="ppact" id="ppActions"></div></div>
-   <section class="akpi" id="ppKpi"></section>
+   <p class="note heronote" id="ppKpiNote"></p><section class="akpi" id="ppKpi"></section>
    <section class="panel"><div class="phead"><h2>Performance</h2><span class="kicker" id="ppGK"></span></div>
      <div class="chart"><canvas id="ppGrowth" height="480"></canvas></div><div class="legend" id="ppGLeg"></div>
      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:6px 0 0">Drawdown: distance below the previous high</h3><button id="ppOthers" class="ghost" aria-pressed="false">Show my other portfolios</button></div>
@@ -499,7 +499,9 @@ const $=id=>document.getElementById(id);
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const pct=(x,d=1)=>(x*100).toFixed(d)+'%';
 const sp=(x,d=1)=>(x>=0?'+':'')+(x*100).toFixed(d)+'%';
-const eur=x=>(x<0?'−':'')+'€'+Math.abs(Math.round(x)).toLocaleString('en-GB');
+// money is shown in the currency the figures are in: dollars for the USD view (or the portfolio page's US-dollar toggle), euros otherwise
+function curSym(){try{if(SV.on&&SV.usd)return '$';}catch(_){}try{return S.cur==='usd'?'$':'€';}catch(_){return '€';}}
+const eur=x=>(x<0?'−':'')+curSym()+Math.abs(Math.round(x)).toLocaleString('en-GB');
 const HF0=parseData(RAW);let HF=HF0;const N=HF0.ids.length,A=HF0.ids.map(id=>({id,name:META[id][0],ticker:META[id][1],cls:META[id][2]}));
 const ORDER=A.map((a,i)=>i).sort((p,q)=>Object.keys(CLS).indexOf(A[p].cls)-Object.keys(CLS).indexOf(A[q].cls));
 const RFX={usd:0.04057,eur:0.025,eurh:0.025,eurb:0.025};// 13-week T-bill / ECB deposit rate, 9 Oct 2026
@@ -550,7 +552,7 @@ function port(w){const wn=pw(w);const key=Array.from(wn,x=>x.toFixed(5)).join();
   const sw=Array.from(wn).reduce((s,x,i)=>s+Math.abs(x)*M.sd[i],0);let s2=0;for(const x of wn)s2+=x*x;
   const p={w:wn,ex,ret,vol,beta:b,sharpe:vol?(ret-S.rf)/vol:0,alpha:ret-(S.rf+b*S.erp),var95:Math.max(0,-(ret-1.645*vol)),effN:s2?ex.gross*ex.gross/s2:0,rs,sdd,dbeta:dot(wn,M.dbeta),sortino:rs.dd?(ret-S.mar)/rs.dd:0,divRatio:vol?sw/vol:1,
     fcost:Math.max(0,-ex.cash)*(S.rf+S.ls.spread)+ex.short*S.ls.fee};
-  p.ra=alphaStats(histSer(wn),HP.mkt,HP.rfm);if(PC.size>200)PC.clear();PC.set(key,p);return p;}
+  p.te=teOf(ser,H.mkt);p.ra=alphaStats(histSer(wn),HP.mkt,HP.rfm);if(PC.size>200)PC.clear();PC.set(key,p);return p;}
 
 /* ---------- chart kit ---------- */
 function setup(cv,minH,ar){const dpr=window.devicePixelRatio||1;const w=cv.clientWidth||cv.parentElement.clientWidth;const base=+(cv.dataset.h||(cv.dataset.h=cv.getAttribute('height')));const h=ar?Math.round(Math.min(base*1.15,Math.max(minH||200,w*ar))):Math.max(minH||200,Math.round(base*Math.min(1,Math.max(.65,w/760))));cv.style.height=h+'px';cv.width=w*dpr;cv.height=h*dpr;const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);return {ctx,W:w,H:h};}
@@ -583,16 +585,16 @@ const nPos=w=>{let n=0;for(const x of w)if(Math.abs(x)>1e-5)n++;return n;};
 function teOf(a,b){const d=[];for(let i=0;i<a.length;i++)if(Number.isFinite(a[i])&&Number.isFinite(b[i]))d.push(a[i]-b[i]);const n=d.length;if(n<12)return null;const m=d.reduce((p,q)=>p+q,0)/n;return Math.sqrt(d.reduce((p,x)=>p+(x-m)**2,0)/(n-1)*12);}
 const teTxt=te=>te==null?'':te<.02?'very close to the market':te<.05?'moderate gap to the market':te<.10?'large gap to the market':'very large gap to the market';
 /* ---------- hero & allocation ---------- */
-function hero(){const y=port(S.w),t=port(O.tangency.w),mc=window._mc;
+function hero(quick){const y=port(S.w),t=port(O.tangency.w);if(!window._mc&&!quick){try{mcCalc();}catch(_){}}const mc=window._mc;
+  $('heroNote').innerHTML=`<b>Expected figures from the model</b> (${fmtM(H.months[0])} – ${fmtM(H.months[H.months.length-1])}, ${S.cur==='usd'?'US dollars':CURL[S.cur]}). What a portfolio actually returned over a chosen period is on <a href="#portfolios" id="heroPP">My portfolios</a>, so the two can differ.`;
   const d=(a,b,inv,f)=>{const df=a-b;const g=inv?df<=0:df>=0;return `<span class="${Math.abs(df)<1e-4?'':g?'up':'down'}">${f(df)}</span> vs max-Sharpe`;};
   const k=(l,v,c)=>`<div class="hk"><div class="lbl">${l}</div><div class="val">${v}</div><div class="cmp">${c}</div></div>`;
   $('hero').innerHTML=k('Expected return / yr',pct(y.ret),d(y.ret,t.ret,0,x=>sp(x)))+k('Volatility',pct(y.vol),d(y.vol,t.vol,1,x=>sp(x)))+k('Sharpe ratio',y.sharpe.toFixed(2),d(y.sharpe,t.sharpe,0,x=>(x>=0?'+':'')+x.toFixed(2)))+
     k('Sortino ratio',y.sortino.toFixed(2),d(y.sortino,t.sortino,0,x=>(x>=0?'+':'')+x.toFixed(2)))+k('Beta · Jensen α',y.beta.toFixed(2)+' · '+sp(y.alpha),`CAPM requires ${pct(S.rf+y.beta*S.erp)}`)+
     k('Alpha generated / yr',`<span class="${y.ra.alpha>=0?'up':'down'}" style="color:inherit">${sp(y.ra.alpha)}</span>`,`t = ${y.ra.t.toFixed(1)} · ${sigTxt(y.ra.t)} · vs S&P since ${H.months[0].slice(0,4)}`)+
-    (()=>{const w=pw(S.w),te=teOf(histSer(w),HP.mkt),tt=teOf(histSer(O.tangency.w),HP.mkt),df=te!=null&&tt!=null?te-tt:null;
-      return k('<span title="Tracking error: how much the portfolio\'s yearly return typically differs from the S&amp;P 500 (realised, over the estimation window). Company-specific risk that more holdings would diversify away shows up here, not in volatility. Effective holdings: 1 / sum of squared weights, the number of equal-sized positions with the same concentration.">Tracking error vs S&amp;P ⓘ</span>',te==null?'—':pct(te,1),
-        `<b>${effN(w).toFixed(1)}</b> effective holdings of ${nPos(w)}${df==null||Math.abs(df)<5e-4?'':` · <span class="${df<=0?'up':'down'}">${sp(df,1)}</span> vs max-Sharpe`}`);})()+
-    k(`Median in ${$('mcYears').value}y${mc&&mc.y.real?' · today\'s €':''}`,mc?eur(mc.y.bands[2][mc.y.T]):'—',mc?`<span class="${mc.y.bands[2][mc.y.T]>=mc.t.bands[2][mc.t.T]?'up':'down'}">${eur(mc.y.bands[2][mc.y.T]-mc.t.bands[2][mc.t.T])}</span> vs max-Sharpe`:'');}
+    k('<span title="Expected tracking error: how much the portfolio\'s yearly return should differ from the S&amp;P 500, from the same model history as the expected volatility. Company-specific risk that more holdings would diversify away shows up here, not in volatility. Effective holdings: the number of equal-sized positions with the same concentration.">Tracking error vs S&amp;P ⓘ</span>',pct(y.te,1),
+      `<b>${y.effN.toFixed(1)}</b> effective holdings of ${nPos(y.w)}${Math.abs(y.te-t.te)<5e-4?'':` · <span class="${y.te<=t.te?'up':'down'}">${sp(y.te-t.te,1)}</span> vs max-Sharpe`}`)+
+    k(`Median in ${$('mcYears').value}y${mc&&mc.y.real?' · today\'s money':''}`,mc?eur(mc.y.bands[2][mc.y.T]):'…',mc?`<span class="${mc.y.bands[2][mc.y.T]>=mc.t.bands[2][mc.t.T]?'up':'down'}">${eur(mc.y.bands[2][mc.y.T]-mc.t.bands[2][mc.t.T])}</span> vs max-Sharpe`:'');}
 // editor bounds: shorts allowed only with short selling on; slider span follows the position limit at max leverage
 const wMin=()=>LSON()&&S.ls.short?-100:0,wMax=()=>LSON()?300:100;
 const rSpan=()=>Math.max(40,Math.ceil(S.cap*(S.ls.lev?S.ls.L:1)*100/5)*5),rMin=()=>LSON()&&S.ls.short?-Math.max(20,Math.ceil(S.cap*(S.ls.lev?S.ls.L:1)*100/5)*5):0;
@@ -614,11 +616,13 @@ function updAlloc(){const wn=pw(S.w),ex=exposure(wn);
 
 /* ---------- Monte Carlo ---------- */
 function mcOpts(){return {infl:Math.max(0,(+$('mcInfl').value||0)/100),real:$('mcReal').value==='real'};}
-function runMC(){const yrs=Math.min(40,Math.max(1,+$('mcYears').value||10)),paths=+$('mcPaths').value,st=Math.max(0,+$('mcStart').value||0),mo=Math.max(0,+$('mcMonthly').value||0),meth=$('mcMethod').value;
+function mcCalc(){const yrs=Math.min(40,Math.max(1,+$('mcYears').value||10)),paths=+$('mcPaths').value,st=Math.max(0,+$('mcStart').value||0),mo=Math.max(0,+$('mcMonthly').value||0),meth=$('mcMethod').value;
   const y=port(S.w),t=port(O.tangency.w);const io=mcOpts();const run=p=>monteCarlo({method:meth,series:fwdSer(p.w),mu:p.ret,vol:p.vol,years:yrs,paths,start:st,monthly:mo,seed:42,...io});
-  const ry=run(y),rt=run(t);window._mc={y:ry,t:rt};
+  return window._mc={y:run(y),t:run(t)};}
+function runMC(){const yrs=Math.min(40,Math.max(1,+$('mcYears').value||10)),paths=+$('mcPaths').value,st=Math.max(0,+$('mcStart').value||0),mo=Math.max(0,+$('mcMonthly').value||0),meth=$('mcMethod').value;
+  const io=mcOpts();const {y:ry,t:rt}=mcCalc();
   const cv=$('cMC');const {ctx,W,H:Hh}=setup(cv,260,.42);const pad={l:68,r:16,t:14,b:40};const top=Math.max(ry.bands[4][ry.T],rt.bands[3][rt.T]);
-  const {X,Y}=axes(ctx,W,Hh,pad,[0,yrs],[0,top*1.04],v=>v+'y',v=>v>=1e6?'€'+(v/1e6).toFixed(1)+'M':'€'+Math.round(v/1000)+'k','Years from today',io.real?`Value in today's euros (inflation ${pct(io.infl)})`:'Value in future euros');
+  const {X,Y}=axes(ctx,W,Hh,pad,[0,yrs],[0,top*1.04],v=>v+'y',v=>v>=1e6?curSym()+(v/1e6).toFixed(1)+'M':curSym()+Math.round(v/1000)+'k','Years from today',io.real?`Value in today's euros (inflation ${pct(io.infl)})`:'Value in future euros');
   ctx.save();ctx.beginPath();ctx.rect(pad.l,pad.t,W-pad.l-pad.r,Hh-pad.t-pad.b);ctx.clip();
   ctx.globalAlpha=.12;ry.samples.forEach(s=>line(ctx,Array.from(s,(v,i)=>[X(i/12),Y(v)]),css('--you'),.8));ctx.globalAlpha=1;
   const band=(lo,hi,a)=>{ctx.beginPath();for(let i=0;i<=ry.T;i++)ctx.lineTo(X(i/12),Y(hi[i]));for(let i=ry.T;i>=0;i--)ctx.lineTo(X(i/12),Y(lo[i]));ctx.closePath();ctx.globalAlpha=a;ctx.fillStyle=css('--you');ctx.fill();ctx.globalAlpha=1;};
@@ -626,7 +630,7 @@ function runMC(){const yrs=Math.min(40,Math.max(1,+$('mcYears').value||10)),path
   line(ctx,Array.from(rt.bands[2],(v,i)=>[X(i/12),Y(v)]),css('--accent'),2,[7,4]);line(ctx,Array.from(ry.bands[2],(v,i)=>[X(i/12),Y(v)]),css('--you'),3);ctx.restore();
   HITS.mc=[];for(let k=1;k<=yrs;k++){const i=k*12;HITS.mc.push({x:X(k),y:Y(ry.bands[2][i]),label:`Year ${k} · yours: median ${eur(ry.bands[2][i])} (5%: ${eur(ry.bands[0][i])}, 95%: ${eur(ry.bands[4][i])}) · max-Sharpe ${eur(rt.bands[2][i])}`});}tip(cv,'mc');
   const s=(k,v,c)=>`<div class="st"><span class="k">${k}</span><span class="v">${v}</span><span class="c">${c}</span></div>`;
-  const rl=io.real?' (real)':'';$('mcStats').innerHTML=s('Money invested'+(io.real?', today\'s €':''),eur(ry.invested),io.real&&io.infl?`${eur(st+mo*ry.T)} in nominal euros`:'same for both')+s('Median final value'+(io.real?', today\'s €':''),eur(ry.bands[2][ry.T]),io.real&&io.infl?`= ${eur(ry.bands[2][ry.T]*ry.deflT)} nominal · max-Sh ${eur(rt.bands[2][rt.T])}`:'max-Sh '+eur(rt.bands[2][rt.T]))+s('Bad case (5th pct)',eur(ry.bands[0][ry.T]),'max-Sh '+eur(rt.bands[0][rt.T]))+s('Good case (95th pct)',eur(ry.bands[4][ry.T]),'max-Sh '+eur(rt.bands[4][rt.T]))+
+  const rl=io.real?' (real)':'';$('mcStats').innerHTML=s('Money invested'+(io.real?', today\'s money':''),eur(ry.invested),io.real&&io.infl?`${eur(st+mo*ry.T)} in nominal euros`:'same for both')+s('Median final value'+(io.real?', today\'s money':''),eur(ry.bands[2][ry.T]),io.real&&io.infl?`= ${eur(ry.bands[2][ry.T]*ry.deflT)} nominal · max-Sh ${eur(rt.bands[2][rt.T])}`:'max-Sh '+eur(rt.bands[2][rt.T]))+s('Bad case (5th pct)',eur(ry.bands[0][ry.T]),'max-Sh '+eur(rt.bands[0][rt.T]))+s('Good case (95th pct)',eur(ry.bands[4][ry.T]),'max-Sh '+eur(rt.bands[4][rt.T]))+
     s('Annual return, median'+rl,pct(ry.annMed),'max-Sh '+pct(rt.annMed))+s('Annual return range 5–95%',pct(ry.ann5,0)+' to '+pct(ry.ann95,0),'max-Sh '+pct(rt.ann5,0)+' to '+pct(rt.ann95,0))+
     s('Chance of ending below invested'+rl,pct(ry.pLoss),'max-Sh '+pct(rt.pLoss))+s('Chance of doubling your money'+rl,pct(ry.pDouble),'max-Sh '+pct(rt.pDouble))+(io.real&&io.infl?s('Lost to inflation (median)',eur(ry.bands[2][ry.T]*ry.deflT-ry.bands[2][ry.T]),`prices ${pct(ry.deflT-1,0)} higher after ${yrs}y`):'')+
     s('1-year VaR 95%',pct(ry.var1y),'max-Sh '+pct(rt.var1y))+s('1-year CVaR 95%',pct(ry.cvar1y),'max-Sh '+pct(rt.cvar1y))+s('Chance of a losing first year',pct(ry.pDown1y),'max-Sh '+pct(rt.pDown1y))+
@@ -777,7 +781,7 @@ function drawCompare(){const io=mcOpts();const irrR=mc=>{const i=irrAnnual(+$('m
   const grp=k=>k<5?'cg1':k<9?'cg2':'cg3';
   $('cmpTable').innerHTML=`<thead><tr><th>Portfolio</th>${C.map((c,k)=>`<th class="${grp(k)}">${c[1]}</th>`).join('')}</tr></thead><tbody>`+
     rows.map(r=>`<tr class="${r.n===YN()?'you':''}"><td class="n"><span class="dot" style="background:var(${r.c})"></span>${r.n}</td>${C.map(([k,,f])=>`<td class="${cls(k,r[k])}">${f(r[k])}</td>`).join('')}</tr>`).join('')+'</tbody>';
-  $('cmpKick').innerHTML=`<span class="gtag cg1">Expected · model</span> <span class="gtag cg2">Future · Monte Carlo, ${eur(st)} + ${eur(mo)}/mo for ${yrs}y${io.real?`, today's € (inflation ${pct(io.infl)})`:', nominal €'}</span> <span class="gtag cg3">Past · ${HP.months[0].slice(0,4)}–2026 real data</span>`;}
+  $('cmpKick').innerHTML=`<span class="gtag cg1">Expected · model</span> <span class="gtag cg2">Future · Monte Carlo, ${eur(st)} + ${eur(mo)}/mo for ${yrs}y${io.real?`, today's money (inflation ${pct(io.infl)})`:', nominal €'}</span> <span class="gtag cg3">Past · ${HP.months[0].slice(0,4)}–2026 real data</span>`;}
 /* ---------- Alpha ---------- */
 function sigTxt(t){const a=Math.abs(t);return a>=2.58?'significant at 99%':a>=1.96?'significant at 95%':a>=1.65?'weak (90%)':'not significant';}
 function drawAlpha(){const P=[[YN(),'--you',S.w],['Max Sharpe','--accent',O.tangency.w],['Max Sortino','--c-crypto',D.tangency.w],['Risk parity','--c-bond',RP],['Equal weight','--c-def',A.map(()=>1/N)]].map(([n,c,w])=>({n,c,p:port(w)}));
@@ -1242,10 +1246,10 @@ function svToday(){const d=new Date();return `${d.getFullYear()}-${String(d.getM
 function svDate(iso){const [y,m,d]=iso.split('-');return `${+d} ${MON[+m-1]} ${y}`;}
 function svWmap(){const w=pw(S.w),W={};A.forEach((a,i)=>{if(Math.abs(w[i])>1e-6)W[a.id]=+w[i].toFixed(6);});return W;}
 // the lab's live portfolio, shaped like a saved one
-function svCurrent(){const y=port(S.w),n=YN();return {id:'__cur',live:true,name:n==='Yours'?'Current portfolio':n,created:svToday(),dataEnd:DATA_END(),w:svWmap(),ls:{...S.ls},exp:{ret:y.ret,vol:y.vol,sharpe:y.sharpe}};}
+function svCurrent(){const y=port(S.w),n=YN();return {id:'__cur',live:true,name:n==='Yours'?'Current portfolio':n,created:svToday(),dataEnd:DATA_END(),w:svWmap(),ls:{...S.ls},exp:{ret:y.ret,vol:y.vol,sharpe:y.sharpe,te:y.te}};}
 function svSave(name){const y=port(S.w),list=svList();
   const p={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:name.trim().slice(0,60)||`Portfolio ${list.length+1}`,created:svToday(),dataEnd:DATA_END(),w:svWmap(),
-    ls:{...S.ls},cur:S.cur,exp:{ret:y.ret,vol:y.vol,sharpe:y.sharpe,cur:S.cur,win:S.win}};
+    ls:{...S.ls},cur:S.cur,exp:{ret:y.ret,vol:y.vol,sharpe:y.sharpe,te:y.te,cur:S.cur,win:S.win}};
   list.push(p);if(!svStore(list))return null;CURNAME={id:p.id,name:p.name};updYN();return p;}
 function svWeights(p){return Float64Array.from(A.map(a=>p.w[a.id]||0));}
 const svMissing=p=>Object.keys(p.w).filter(id=>!A.some(a=>a.id===id));
@@ -1283,7 +1287,7 @@ function renderSaved(){if(!M||!SV.on)return;const list=svList();const src=crSrc2
     (list.length?`<div class="ptab${SV.id==='__cmp'?' on':''}"><a href="#" data-sv="__cmp"><b>Compare all</b><span>${list.length+(curSaved?0:1)} portfolio${list.length+(curSaved?0:1)===1?'':'s'}</span></a></div>`:'');
   $('ppEmpty').hidden=!!list.length||SV.id!=='__cur';$('ppRangeBar').hidden=false;
   $('ppRange').innerHTML=Object.entries(SVR).map(([k,l])=>`<button data-rg="${k}" aria-pressed="${SV.range===k}" ${k==='saved'&&SV.id==='__cur'?'disabled':''}>${l}</button>`).join('');
-  const money=v=>{const x=v*cap;return x>=1e6?'€'+(x/1e6).toFixed(1)+'M':x>=1e4?'€'+Math.round(x/1e3)+'k':eur(x);};
+  const money=v=>{const x=v*cap;return x>=1e6?curSym()+(x/1e6).toFixed(1)+'M':x>=1e4?curSym()+Math.round(x/1e3)+'k':eur(x);};
   if(SV.id==='__cmp'){renderSvCmp(curSaved?list:[curP,...list],src,mo,last,cur,cap,money);return;}
   $('ppOne').hidden=false;$('ppCmp').hidden=true;
   const isCur=SV.id==='__cur',p=isCur?curP:list.find(q=>q.id===SV.id),Q=svSeries(p,src),miss=svMissing(p);
@@ -1303,14 +1307,15 @@ function renderSaved(){if(!M||!SV.on)return;const list=svList();const src=crSrc2
   const k=(l,v,sub,cl)=>`<div><span class="l">${l}</span><span class="v ${cl||''}">${v}</span><span class="s">${sub||''}</span></div>`;
   const f=t=>fmtM(dates[t]);
   const K=[['Period',`${yrs.toFixed(1)} years`,`${f(0)} → ${f(r.length)}${Q.cov[s]<.999?' · partial':''}`],['Total return',sp(st.g.v[r.length]-1,0),`S&P 500 ${sp(sm.g.v[r.length]-1,0)}`,st.g.v[r.length]>=sm.g.v[r.length]?'up':'down'],
-    ['Annual return (CAGR)',pct(st.g.cagr),`S&P 500 ${pct(sm.g.cagr)}`,st.g.cagr>=sm.g.cagr?'up':'down'],['Volatility',pct(st.g.vol),`S&P 500 ${pct(sm.g.vol)}`],
+    ['Annual return (CAGR)',pct(st.g.cagr),`S&P 500 ${pct(sm.g.cagr)}`,st.g.cagr>=sm.g.cagr?'up':'down'],['Volatility (realised)',pct(st.g.vol),`S&P 500 ${pct(sm.g.vol)}`],
     ['Sharpe',st.sharpe.toFixed(2),`S&P 500 ${sm.sharpe.toFixed(2)}`],['Max drawdown',pct(-st.dd,0),st.dd>0?`${f(st.P)} → ${f(st.Tr)}${st.rec!=null?` · back in ${st.rec} mo`:' · not yet back'}`:'no fall','down'],
     [`${eur(cap)} invested`,eur(cap*st.g.v[r.length]),`at the start of the period`],['Worst / best month',`${sp(st.worst,0)} / ${sp(st.best,0)}`,`${fmtM(mo[s+st.wm])} / ${fmtM(mo[s+st.bm])}`],
-    ['Months up',pct(st.pos,0),`S&P 500 ${pct(sm.pos,0)}`],[isCur?'Expected (model, now)':'Expected when saved',pct(p.exp.ret),`volatility ${pct(p.exp.vol)} · Sharpe ${p.exp.sharpe.toFixed(2)}`],
+    ['Months up',pct(st.pos,0),`S&P 500 ${pct(sm.pos,0)}`],[isCur?'Expected (model) · same as the lab':'Expected when saved (model)',pct(p.exp.ret),`volatility ${pct(p.exp.vol)}${p.exp.te!=null?` · tracking error ${pct(p.exp.te,1)}`:''} · Sharpe ${p.exp.sharpe.toFixed(2)}`],
     ['Since saved',gA?sp(gA.v[after.length]-1,1):'—',isCur?'not saved yet':gA?`${after.length} months after ${fmtM(p.dataEnd)}`:'tracking starts with the next data update',gA?(gA.v[after.length]>=1?'up':'down'):''],
-    ['Tracking error vs S&P 500',(()=>{const te=teOf(r,mk);return te==null?'—':pct(te,1);})(),teTxt(teOf(r,mk))+' over the period'],
+    ['Tracking error vs S&P 500 (realised)',(()=>{const te=teOf(r,mk);return te==null?'—':pct(te,1);})(),teTxt(teOf(r,mk))+' over the period'],
     ['Effective holdings',effN(svWeights(p)).toFixed(1),`of ${nPos(svWeights(p))} positions · 1 / sum of squared weights`],
     ['Assets trading',pct(Q.cov[s],0),Q.cov[s]<.999?'at the start: young assets left out, the rest scaled up':'all holdings had data for the whole period']];
+  $('ppKpiNote').innerHTML=`<b>What actually happened</b>, ${fmtM(dates[0])} – ${fmtM(dates[dates.length-1])} in ${cur} (change the period above). The lab's summary shows the model's <i>expected</i> figures from ${fmtM(H.months[0])} – ${fmtM(H.months[H.months.length-1])}: they match the “Expected” box here, not the realised ones.`;
   $('ppKpi').innerHTML=K.map(x=>k(x[0],x[1],esc(x[2]).replace(/&amp;/g,'&amp;'),x[3])).join('');
   $('ppSince').hidden=!(rk==='saved'&&noSince)&&!(Q.cov[s]<.999);
   if(!(rk==='saved'&&noSince)&&Q.cov[s]<.999){$('ppSince').innerHTML=`<b>Part of this portfolio was not trading yet at the start.</b> In ${fmtM(mo[s])} only ${pct(Q.cov[s],0)} of the weight had data; the missing assets' weights are spread over the rest until each one starts trading (all holdings trade from ${fmtM(mo[Q.full])}). Choose “All holdings” for the period where the portfolio is complete.`;}else
@@ -1524,6 +1529,7 @@ function svAction(e){const t=e.target.closest('button,a[data-sv],[data-rg]');if(
   if(id==='ppImportBtn'){$('ppImport').click();return;}
   if(id==='ppBack'){closeSaved();return;}}
 $('ppage').addEventListener('click',svAction);
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='heroPP'){e.preventDefault();openSaved();}});
 // editing the live portfolio's weights: applied when the field is left or Enter is pressed, so typing is not interrupted
 $('ppage').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.wi!=null){const i=+t.dataset.wi;const v=Math.max(wMin(),Math.min(wMax(),+t.value||0));S.w[i]=v/100;allocList();onWeights();renderSaved();}
   if(t.id==='ppAdd'&&t.value!==''){const i=+t.value;S.w[i]=.05;allocList();onWeights();renderSaved();}});
@@ -1546,7 +1552,7 @@ window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(id=
 const visible=p=>!document.querySelector(`[data-pane="${p}"]`).hidden;
 const DRAW={assets:drawAssets,cmp:drawCompare,frontier:drawFrontier,down:drawDown,rb:drawRB,stress:drawStress,bt:drawBT,capm:drawSML,corr:drawCorr,model:modelUI};
 function drawVisible(){updYN();if(visible('mc'))runMC();else hero();for(const k in DRAW)if(visible(k))DRAW[k]();}
-let mcT,tsT,svT;function onWeights(){updAlloc();hero();updYN();if(SV.on){clearTimeout(svT);svT=setTimeout(renderSaved,120);}clearTimeout(mcT);mcT=setTimeout(drawVisible,(visible('mc')||visible('cmp'))?150:30);clearTimeout(tsT);tsT=setTimeout(()=>trSync(S.w),150);}
+let mcT,tsT,svT;function onWeights(){updAlloc();window._mc=null;hero(true);updYN();if(SV.on){clearTimeout(svT);svT=setTimeout(renderSaved,120);}clearTimeout(mcT);mcT=setTimeout(drawVisible,(visible('mc')||visible('cmp'))?150:30);clearTimeout(tsT);tsT=setTimeout(()=>trSync(S.w),150);}
 let fullT;function full(){clearTimeout(fullT);$('hero').classList.add('busy');fullT=setTimeout(()=>{PC.clear();window._mc=null;rebuild();if(AFTER){S.w=Float64Array.from(AFTER());AFTER=null;}trSetup();trSync(S.w);allocList();modelUI();drawVisible();$('hero').classList.remove('busy');if(AP!=null)renderAsset();else if(CR.on)renderCrisis();else if(SV.on)renderSaved();else{const id=location.hash.slice(1);if(id==='portfolios')openSaved(null,false);else if(id.startsWith('crisis-')&&crBySlug(id.slice(7)))openCrisis(crBySlug(id.slice(7)).id,false);else if(id&&A.some(x=>x.id===id))openAsset(id,false);}},20);}
 $('alloc').addEventListener('input',e=>{const i=+e.target.dataset.i;if(isNaN(i))return;const v=Math.max(wMin(),Math.min(wMax(),+e.target.value||0));S.w[i]=v/100;if(e.target.type==='range')$('n'+i).value=v.toFixed(1);else $('r'+i).value=Math.min(rSpan(),Math.max(rMin(),v));e.target.closest('.ar').classList.toggle('short',v<0);onWeights();});
 const setW=w=>{S.w=Float64Array.from(w);allocList();drawVisible();trSync(S.w);};
