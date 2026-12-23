@@ -6,6 +6,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 html = (root / "src/app.template.html").read_text()
 html = (html.replace("/*__STYLE__*/", (root / "src/style.css").read_text())
+            .replace("/*__THEME__*/", (root / "src/theme.css").read_text())
             .replace("/*__DATA__*/", (root / "data/monthly_returns_bp.txt").read_text().strip())
             .replace("/*__DAILY__*/", json.dumps({f.stem: f.read_text().strip() for f in sorted((root / "data/daily").glob("*.txt"))}))
             .replace("/*__ENGINE__*/", (root / "src/engine.js").read_text()))

@@ -1,5 +1,7 @@
 # OPTIMAL PORTFOLIO — MengualMar Portfolio Simulation
 
+The app has three sections in its top bar: **Build** (pick a starting portfolio, set strategy and weights, and read the expected figures and the analysis tabs), **My portfolios** (saved portfolios and what they actually returned) and **Crises** (ten market crises in detail).
+
 An interactive portfolio-construction lab for 44 assets (US and Asian tech, AI infrastructure, industrials including GE Aerospace and Airbus, defense including Lockheed and Northrop Grumman, water (American Water Works), healthcare (UnitedHealth, Johnson & Johnson), consumer staples (Unilever, Costco), oil (Repsol), Spanish infrastructure and utilities, financials (JPMorgan, Goldman Sachs, Blackstone), defensives, commodities, Bitcoin and US Treasuries), built on 30 years of real monthly prices (October 1996 – October 2026), including the dot-com crash and the 2008 financial crisis.
 
 **Live app: https://gabichu18.github.io/OPTIMAL-PORTFOLIO/**

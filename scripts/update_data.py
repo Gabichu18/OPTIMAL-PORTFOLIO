@@ -74,6 +74,16 @@ def main() -> None:
     while n_n > 1 and "SPY" in new and (len(new["SPY"]) < n_n or new["SPY"][n_n - 1] is None):
         n_n -= 1
         new = {k: v[:n_n] for k, v in new.items()}
+    # the month in progress, when some markets or exchange rates have no price for it yet (early in the month):
+    # keep last month's refresh and add the new month the following week
+    this_month = f"{date.today().year}-{date.today().month:02d}"
+    if n_n > 2 and month_add(n_start, n_n - 1) == this_month:
+        gaps = [k for k, v in new.items() if k not in ("RF", "RFEUR", "EURX5")
+                and len(v) >= n_n and v[n_n - 2] is not None and v[n_n - 1] is None]
+        if gaps:
+            print(f"{this_month} not complete yet for {', '.join(gaps)}: left for next week")
+            n_n -= 1
+            new = {k: v[:n_n] for k, v in new.items()}
     o_last, n_last = month_add(o_start, o_n - 1), month_add(n_start, n_n - 1)
 
     problems = []

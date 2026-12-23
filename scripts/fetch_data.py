@@ -47,7 +47,10 @@ Sources and splices (all returns are monthly, in USD, dividends reinvested):
 - Repsol (REP.MC, EUR) is converted to USD like Ferrovial; Yahoo's history
   starts in January 2000.
 """
+import io
 import sys
+import time
+import urllib.request
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -81,10 +84,42 @@ def month_end(s: pd.Series) -> pd.Series:
     return s[s > 0].resample("ME").last().to_period("M")
 
 
+# FRED sometimes refuses requests from GitHub's servers (HTTP 403). Exchange rates then come from Yahoo,
+# and a euro short rate that cannot be fetched is carried forward from the data file already published.
+YAHOO_FX = {"DEXUSEU": ("EURUSD=X", False), "DEXHKUS": ("HKD=X", False), "DEXKOUS": ("KRW=X", False)}
+
+
 def fred(series: str) -> pd.Series:
     url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={START}"
-    df = pd.read_csv(url, parse_dates=[0], index_col=0, na_values=".")
-    return month_end(df.iloc[:, 0].astype(float))
+    req = urllib.request.Request(url, headers={"User-Agent": "mengualmar-portfolio-data/1.0 (weekly GitHub Actions job)"})
+    last = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                df = pd.read_csv(io.StringIO(r.read().decode()), parse_dates=[0], index_col=0, na_values=".")
+            return month_end(df.iloc[:, 0].astype(float))
+        except Exception as e:  # noqa: BLE001
+            last = e
+            time.sleep(10 * (attempt + 1))
+    if series in YAHOO_FX:
+        print(f"FRED {series} unavailable ({last}); using Yahoo {YAHOO_FX[series][0]}")
+        return month_end(daily(YAHOO_FX[series][0], adjusted=False)["Close"].squeeze())
+    print(f"FRED {series} unavailable ({last})")
+    return pd.Series(dtype=float)
+
+
+def published(sid: str, index: pd.PeriodIndex) -> pd.Series:
+    """A series from the data file already in the repository, on the given months (monthly rate)."""
+    path = Path(__file__).resolve().parent.parent / "data/monthly_returns_bp.txt"
+    lines = path.read_text().strip().splitlines()
+    start, _ = lines[0].split("|")
+    for ln in lines[1:]:
+        k, first, vals = ln.split("|", 2)
+        if k == sid:
+            v = [np.nan] * int(first) + [np.nan if x == "" else int(x) / 1e4 for x in vals.split(",")]
+            idx = pd.period_range(start, periods=len(v), freq="M")
+            return pd.Series(v, index=idx).reindex(index)
+    return pd.Series(np.nan, index=index)
 
 
 def total_return_index(ticker: str) -> pd.Series:
@@ -148,6 +183,8 @@ def main() -> None:
     lines.append("EURX5|0|" + ",".join("" if pd.isna(x) else str(int(round(x * 1e5))) for x in fx.values))
     ibor = fred("IR3TIB01EZM156N").combine_first(fred("ECBDFR")).reindex(P.index).ffill()
     rfe = (ibor.shift(1) / 12 / 100).loc[R.index]
+    if rfe.isna().all():  # FRED unavailable: keep the published euro rate and carry its last value forward
+        rfe = published("RFEUR", R.index).ffill()
     lines.append("RFEUR|0|" + ",".join("" if pd.isna(x) else str(int(round(x * 1e4))) for x in rfe.values))
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "data/monthly_returns_bp.txt"
     out.write_text("\n".join(lines) + "\n")

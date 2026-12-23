@@ -1,26 +1,30 @@
 
 /* Layout: allocation desk pinned left on desktop (the thing you move), analysis tabs right; one column on phones. Dark-first, mirrored light theme. */
+/* MengualMar: the sea in the name sets the palette (deep-water ink, chart-paper grey, marine blue for your portfolio,
+   ochre for the max-Sharpe reference, slate for the S&P 500). One grotesk for everything, a text serif only for page titles. */
 :root{
-  --bg:#0a0f14; --panel:#111922; --panel2:#17222d; --line:#223140; --fg:#e6edf2; --muted:#8597a6; --faint:#5d6f7e;
-  --accent:#35d0ba; --accent-soft:rgba(53,208,186,.14); --you:#ffb347; --you-soft:rgba(255,179,71,.14); --minv:#8fa2ff; --spx:#c9d3db;
-  --good:#4fd58a; --bad:#ff6b6b;
-  --c-tech:#6aa6ff; --c-semi:#35d0ba; --c-power:#ff9a4d; --c-fin:#b294ff; --c-def:#9fb0bd; --c-cmdty:#ecc94b; --c-crypto:#ff7f66; --c-bond:#6fd08c;
-  --display:"Bricolage Grotesque","Avenir Next","Segoe UI",sans-serif;
-  --body:"IBM Plex Sans","Segoe UI",Roboto,sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --bg:#0b1a22; --panel:#10232d; --panel2:#152c38; --line:#21404f; --fg:#e3edf0; --muted:#93a9b3; --faint:#647d88;
+  --accent:#e2a83f; --accent-soft:rgba(226,168,63,.15); --you:#5bb8e3; --you-soft:rgba(91,184,227,.14); --minv:#a99bf2; --spx:#a3b1b8;
+  --good:#4cc38a; --bad:#f0705f;
+  --c-tech:#6aa8f0; --c-semi:#3fc1b0; --c-power:#f09a4e; --c-fin:#b49cf2; --c-def:#9fb0bd; --c-cmdty:#dcc055; --c-crypto:#f07f6a; --c-bond:#72cf91;
+  --display:"Schibsted Grotesk","Segoe UI",sans-serif;
+  --title:"Newsreader",Georgia,serif;
+  --body:"Schibsted Grotesk","Segoe UI",Roboto,sans-serif;
+  --mono:"Schibsted Grotesk","Segoe UI",sans-serif;
+  --bar:58px;
   color-scheme:dark;
 }
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
-  --bg:#eef2f5; --panel:#ffffff; --panel2:#f2f5f8; --line:#d5dde4; --fg:#0f1b25; --muted:#566775; --faint:#8494a1;
-  --accent:#0a8a7a; --accent-soft:rgba(10,138,122,.11); --you:#c26a00; --you-soft:rgba(194,106,0,.11); --minv:#4a5fd0; --spx:#3c4a55;
-  --good:#16884a; --bad:#cc2f2f;
-  --c-tech:#2e6fd6; --c-semi:#0a8a7a; --c-power:#d46a12; --c-fin:#7650d6; --c-def:#6b7c8a; --c-cmdty:#b38d10; --c-crypto:#d4523a; --c-bond:#2f8f4f;
+  --bg:#eef2f1; --panel:#ffffff; --panel2:#f4f7f6; --line:#d6dfde; --fg:#0e2533; --muted:#52666f; --faint:#86979f;
+  --accent:#a86b12; --accent-soft:rgba(168,107,18,.11); --you:#0a6c94; --you-soft:rgba(10,108,148,.09); --minv:#5b4fc4; --spx:#6f7f87;
+  --good:#1d7f52; --bad:#c23b2e;
+  --c-tech:#2f6fcf; --c-semi:#0f8a7c; --c-power:#d0661a; --c-fin:#7552cc; --c-def:#687a87; --c-cmdty:#a8850e; --c-crypto:#cf4f37; --c-bond:#2f8a4e;
   color-scheme:light}}
 :root[data-theme="light"]{
-  --bg:#eef2f5; --panel:#ffffff; --panel2:#f2f5f8; --line:#d5dde4; --fg:#0f1b25; --muted:#566775; --faint:#8494a1;
-  --accent:#0a8a7a; --accent-soft:rgba(10,138,122,.11); --you:#c26a00; --you-soft:rgba(194,106,0,.11); --minv:#4a5fd0; --spx:#3c4a55;
-  --good:#16884a; --bad:#cc2f2f;
-  --c-tech:#2e6fd6; --c-semi:#0a8a7a; --c-power:#d46a12; --c-fin:#7650d6; --c-def:#6b7c8a; --c-cmdty:#b38d10; --c-crypto:#d4523a; --c-bond:#2f8f4f;
+  --bg:#eef2f1; --panel:#ffffff; --panel2:#f4f7f6; --line:#d6dfde; --fg:#0e2533; --muted:#52666f; --faint:#86979f;
+  --accent:#a86b12; --accent-soft:rgba(168,107,18,.11); --you:#0a6c94; --you-soft:rgba(10,108,148,.09); --minv:#5b4fc4; --spx:#6f7f87;
+  --good:#1d7f52; --bad:#c23b2e;
+  --c-tech:#2f6fcf; --c-semi:#0f8a7c; --c-power:#d0661a; --c-fin:#7552cc; --c-def:#687a87; --c-cmdty:#a8850e; --c-crypto:#cf4f37; --c-bond:#2f8a4e;
   color-scheme:light}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px;line-height:1.45}
